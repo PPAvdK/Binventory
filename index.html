@@ -1013,9 +1013,21 @@ function getCache() {
   catch { return {}; }
 }
 function saveToCache(code, name) {
+  // 1. Sla direct lokaal op (snelle feedback)
   const cache = getCache();
   cache[code] = { name, ts: Date.now() };
   localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+
+  // 2. Synchroniseer met de centrale server
+  fetch('/api/products', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ barcode: code, name: name })
+  })
+  .then(r => {
+    if (!r.ok) console.warn('Server sync mislukt');
+  })
+  .catch(e => console.warn('Netwerkfout bij synchroniseren:', e.message));
 }
 function getFromCache(code) {
   const cache = getCache();
@@ -1026,20 +1038,33 @@ let localDB = null;
 
 async function getLocalDB() {
   if (localDB) return localDB;
+  localDB = {};
+
+  // 1. Laad de statische lokale database
   try {
     const r = await fetch('/data/products.json');
     if (r.ok) {
       const d = await r.json();
-      localDB = {};
       (d.products || []).forEach(p => {
         localDB[p.barcode] = p.name + (p.brand ? ` (${p.brand})` : '');
       });
-      console.log(`Lokale DB geladen: ${Object.keys(localDB).length} producten`);
     }
   } catch(e) {
-    console.warn('Lokale DB niet beschikbaar:', e.message);
-    localDB = {};
+    console.warn('Lokale DB (static) niet beschikbaar:', e.message);
   }
+
+  // 2. Laad de gedeelde, handmatige database van de server
+  try {
+    const r = await fetch('/api/products');
+    if (r.ok) {
+      const customProducts = await r.json(); // Verwacht een object: { "barcode": "naam" }
+      Object.assign(localDB, customProducts);
+      console.log(`Gedeelde database geladen: ${Object.keys(customProducts).length} custom producten`);
+    }
+  } catch(e) {
+    console.warn('Gedeelde database (API) niet bereikbaar:', e.message);
+  }
+
   return localDB;
 }
 
