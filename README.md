@@ -1,0 +1,68 @@
+# BinScan (Binventory)
+
+Scan a grocery product when it runs out, and it lands on your shopping list.
+
+- **Three ways to scan**
+  - **Phone camera:** tap *Start camera*.
+  - **USB or Bluetooth barcode scanner:** just scan, nothing needs to be focused.
+  - **By hand:** type a barcode or a product name in the box (it autocompletes known products).
+- **Name a product once.** An unknown barcode is looked up on Open Food Facts. You confirm or change the suggested name (or type one if it isn't found), and it is saved in the shared product database `data/products.json` **in this GitHub repo**. From then on every device knows it, and scanning only adds it to the list.
+- **Shopping list in Todoist.** Items go to a Todoist project of your choice. Scanning something that's already on the list bumps it to `Tomato tins ×2` instead of adding a duplicate.
+- **Products tab:** search, rename, delete, or add any known product to the list.
+- If the connection drops, names are queued on the device and synced later. Failed list adds can be retried.
+
+## How it fits together
+
+```
+browser (index.html + app.js)
+  ├─ Open Food Facts (name suggestions, looked up from the browser)
+  ├─ /api/products  → netlify/functions/products.js → GitHub API → data/products.json
+  └─ /api/todoist   → netlify/functions/todoist.js  → Todoist API
+```
+
+Commits made by the app include `[skip netlify]`, so adding a product doesn't trigger a redeploy.
+
+## Setup on Netlify
+
+1. **Create a GitHub token** that can write to this repo:
+   GitHub → Settings → Developer settings → *Fine-grained tokens* → *Generate new token*.
+   - Repository access: *Only select repositories* → `Binventory`
+   - Permissions: *Contents* → **Read and write**
+2. In Netlify go to **Site configuration → Environment variables** and add:
+
+   | Variable | Value |
+   |---|---|
+   | `GITHUB_TOKEN` | the token from step 1 |
+   | `GITHUB_REPO` | `PPAvdK/Binventory` |
+   | `GITHUB_BRANCH` | *(optional)* branch holding the database, e.g. `main`. Defaults to the repo's default branch |
+   | `GITHUB_FILE` | *(optional)* defaults to `data/products.json` |
+   | `WRITE_KEY` | *(optional)* a password. If set, only devices that enter it under Settings can add or rename products |
+
+3. Redeploy. Open the site, paste your **Todoist API token** (Todoist → Settings → Integrations → Developer), and choose your shopping project under ⚙️ Settings. A project with "shop", "grocer" or "boodschap" in its name is picked automatically.
+4. On your phone: open the site, then *Add to Home screen*. It runs like an app. The camera needs HTTPS, which Netlify provides.
+
+Without `GITHUB_TOKEN`, the app still works, but new names are only remembered on the device where you entered them. The Products tab warns about this.
+
+### Barcode scanner tips
+
+Any cheap USB or Bluetooth scanner in its default "keyboard" (HID) mode works. It must send **Enter** after the code (almost all do by default). Keep the BinScan tab open on the computer and scan.
+
+## Development
+
+```bash
+npm install
+npm run dev          # http://localhost:8888, database = local data/products.json
+npm test             # unit + end-to-end tests
+```
+
+Tests:
+- `tests/unit`: the GitHub storage (including two devices saving at the same time), the products API and the Todoist proxy, run against in-memory fakes of GitHub and Todoist.
+- `tests/e2e`: Playwright in desktop Chrome and on an emulated Pixel phone, running the real app and functions against those fakes:
+  - setup, naming a new product, a second device recognising it, the quantity merge
+  - USB-scanner input (fast vs. slow typing, queued scans), free-text entry
+  - renaming and deleting products
+  - Todoist failures with retry, the offline sync queue
+  - migrating names saved by the old version, HTML injection
+  - **real camera decoding** of a generated EAN-13 video fed to Chromium's fake camera
+
+The camera decoder is [Quagga2](https://github.com/ericblade/quagga2) (MIT), vendored in `vendor/`.
