@@ -198,15 +198,18 @@ button { cursor: pointer; -webkit-appearance: none; }
   animation: sweep 2.5s cubic-bezier(0.45,0,0.55,1) infinite;
 }
 @keyframes sweep { 0% { top: 20px; opacity: 0; } 10%,90% { opacity: 1; } 100% { top: calc(100% - 20px); opacity: 0; } }
-.placeholder {
-  position: absolute; inset: 0; background: var(--surface);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-  color: var(--muted); font-size: 14px; font-weight: 500;
+.torch {
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  background: rgba(19,27,47,0.8); border: 1px solid var(--border); border-radius: 12px;
+  color: var(--text); font-size: 18px; padding: 8px 12px;
 }
-.placeholder .ring { width: 64px; height: 64px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.torch.on { background: var(--amber); color: #000; }
+.scan-tip { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 13px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px #000; pointer-events: none; }
 
-.btn-scan { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; padding: 16px; border-radius: 18px; margin-bottom: 20px; }
-.btn-scan.active { background: var(--red); box-shadow: 0 8px 24px rgba(244,63,94,0.25); }
+.btn-scan { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; padding: 16px; border-radius: 18px; margin-bottom: 10px; }
+.btn-row { display: flex; gap: 8px; margin-bottom: 20px; }
+.btn-row .btn { flex: 1; }
+#btn-scan.active { background: var(--red); border-color: var(--red); color: #fff; }
 
 .section-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px 12px; }
 .section-title { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
@@ -345,15 +348,23 @@ button { cursor: pointer; -webkit-appearance: none; }
       </form>
       <div class="entry-hint"><span class="dot on" id="hw-dot"></span><span id="hw-text">USB / Bluetooth scanner ready: just scan</span></div>
 
-      <div class="scanner-wrap" id="scanner-wrap">
+      <button class="btn btn-scan" id="btn-photo" type="button">📸 <span>Take photo of barcode</span></button>
+      <input type="file" id="photo-input" accept="image/*" capture="environment" hidden>
+      <input type="file" id="upload-input" accept="image/*" hidden>
+      <div class="btn-row">
+        <button class="btn ghost" id="btn-scan" type="button"><span id="btn-scan-text">Live scan</span></button>
+        <button class="btn ghost" id="btn-upload" type="button">Upload image</button>
+      </div>
+
+      <div class="scanner-wrap" id="scanner-wrap" hidden>
         <div id="scanner-viewport"></div>
-        <div class="placeholder" id="placeholder"><div class="ring">📷</div><div>Phone camera scanner</div></div>
         <div class="scan-overlay">
           <div class="bracket tl"></div><div class="bracket tr"></div><div class="bracket bl"></div><div class="bracket br"></div>
-          <div class="scan-line" id="scan-line" hidden></div>
+          <div class="scan-line" id="scan-line"></div>
         </div>
+        <button class="torch" id="btn-torch" type="button" hidden aria-label="Flashlight">🔦</button>
+        <div class="scan-tip">Hold the barcode 10–20 cm away</div>
       </div>
-      <button class="btn btn-scan" id="btn-scan"><span id="btn-scan-text">Start camera</span></button>
 
       <div class="section-head">
         <div class="section-title">Recent scans</div>

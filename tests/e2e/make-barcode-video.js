@@ -37,7 +37,23 @@ function makeVideo(code, outFile) {
   return outFile;
 }
 
-module.exports = { makeVideo, ean13Bits };
+// A "phone photo" of the barcode: large, slightly rotated, blurred and noisy.
+function makePhoto(code, outFile) {
+  const ppm = outFile.replace(/\.jpg$/, '.ppm');
+  makeVideo(code, outFile.replace(/\.jpg$/, '.y4m'));
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', ppm, '-vf',
+    'scale=2400:1800,rotate=0.08:fillcolor=white,gblur=sigma=1.5,noise=alls=12:allf=t', '-q:v', '4', outFile]);
+  return outFile;
+}
+
+// A photo without any barcode in it.
+function makeBlankPhoto(outFile) {
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=0xC8A070:s=1600x1200', '-frames:v', '1', outFile]);
+  return outFile;
+}
+
+module.exports = { makeVideo, makePhoto, makeBlankPhoto, ean13Bits };
 
 if (require.main === module) {
   console.log(makeVideo(process.argv[2] || '5000112637922', process.argv[3] || path.join(__dirname, '.cache', 'barcode.y4m')));

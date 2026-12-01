@@ -445,81 +445,256 @@ document.addEventListener('keydown', e => {
 });
 
 // ════════════════════════════════════════════
-//  CAMERA SCANNER (Quagga2)
+//  CAMERA: photo, upload and live scanning
 // ════════════════════════════════════════════
+// Prefers the browser's built-in BarcodeDetector (Chrome on Android, the same
+// engine as Google Lens) and falls back to Quagga2 where it is missing.
 const Quagga = window.Quagga && (window.Quagga.default || window.Quagga);
+const CAM_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
+const QUAGGA_READERS = ['ean_reader', 'ean_8_reader', 'upc_reader', 'upc_e_reader'];
+const live = { engine: null, stream: null, track: null, timer: null, torch: false };
 const camReads = [];
+let detectorPromise = null;
 
-function onCameraDetected(result) {
-  const cr = result && result.codeResult;
-  if (!cr || !cr.code) return;
-  const code = cr.code;
-  if (['ean_13', 'ean_8', 'upc_a'].includes(cr.format) && !validChecksum(code)) return;
-  // Require two identical reads within 1.5s to avoid misreads.
-  const now = Date.now();
-  while (camReads.length && now - camReads[0].t > 1500) camReads.shift();
-  camReads.push({ code, t: now });
-  if (camReads.filter(r => r.code === code).length >= 2) {
-    camReads.length = 0;
-    // The camera keeps seeing the same product; ignore repeats for a few seconds.
-    if (code === S.lastCameraCode && now - S.lastCameraAt < 3000) return;
-    if (modalCtx) return;
-    S.lastCameraCode = code;
-    S.lastCameraAt = now;
-    enqueueBarcode(code, 'camera');
+function getNativeDetector() {
+  if (!detectorPromise) {
+    detectorPromise = (async () => {
+      if (!('BarcodeDetector' in window)) return null;
+      try {
+        const supported = await window.BarcodeDetector.getSupportedFormats();
+        const formats = CAM_FORMATS.filter(f => supported.includes(f));
+        return formats.length ? new window.BarcodeDetector({ formats }) : null;
+      } catch {
+        return null;
+      }
+    })();
   }
+  return detectorPromise;
 }
 
-function startCamera() {
-  if (!Quagga) { toast('err', 'Camera scanner unavailable'); return; }
+function acceptableCode(code, format) {
+  if (!BARCODE_RE.test(code || '')) return false;
+  return !['ean_13', 'ean_8', 'upc_a'].includes(format) || validChecksum(code);
+}
+
+// `reliable` reads (native detector) count at once; Quagga needs two identical
+// reads within 1.5s to avoid misreads.
+function onCameraCode(code, reliable) {
+  const now = Date.now();
+  if (!reliable) {
+    while (camReads.length && now - camReads[0].t > 1500) camReads.shift();
+    camReads.push({ code, t: now });
+    if (camReads.filter(r => r.code === code).length < 2) return;
+    camReads.length = 0;
+  }
+  // The camera keeps seeing the same product; ignore repeats for a few seconds.
+  if (code === S.lastCameraCode && now - S.lastCameraAt < 3000) return;
+  if (modalCtx) return;
+  S.lastCameraCode = code;
+  S.lastCameraAt = now;
+  enqueueBarcode(code, 'camera');
+}
+
+function onQuaggaDetected(result) {
+  const cr = result && result.codeResult;
+  if (cr && acceptableCode(cr.code, cr.format)) onCameraCode(cr.code, false);
+}
+
+async function startCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    toast('err', 'Camera not available', 'The camera needs HTTPS and a supported browser');
+    toast('err', 'Live camera not available', 'Use "Take photo" instead');
     return;
   }
   $('btn-scan-text').textContent = 'Starting…';
+  const detector = await getNativeDetector();
+  if (detector) startNativeLive(detector);
+  else if (Quagga) startQuaggaLive();
+  else { toast('err', 'Live scanning not supported', 'Use "Take photo" instead'); updateScanButton(); }
+}
+
+async function startNativeLive(detector) {
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    });
+  } catch (e) {
+    cameraFailed(e);
+    return;
+  }
+  const track = stream.getVideoTracks()[0];
+  try { await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch { /* not supported */ }
+  const video = document.createElement('video');
+  video.setAttribute('playsinline', '');
+  video.muted = true;
+  video.srcObject = stream;
+  $('scanner-viewport').appendChild(video);
+  try { await video.play(); } catch { /* autoplay quirks; frames still arrive */ }
+
+  live.engine = 'native';
+  live.stream = stream;
+  cameraStarted(track);
+  let detecting = false;
+  live.timer = setInterval(async () => {
+    if (detecting || video.readyState < 2) return;
+    detecting = true;
+    try {
+      const found = await detector.detect(video);
+      const hit = found.find(b => acceptableCode(b.rawValue, b.format));
+      if (hit) onCameraCode(hit.rawValue, true);
+    } catch { /* frame not ready */ }
+    finally { detecting = false; }
+  }, 150);
+}
+
+function startQuaggaLive() {
   Quagga.init({
     inputStream: {
       type: 'LiveStream',
       target: $('scanner-viewport'),
-      constraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+      constraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
     },
     locator: { patchSize: 'medium', halfSample: true },
-    decoder: { readers: ['ean_reader', 'ean_8_reader', 'upc_reader', 'upc_e_reader'] },
+    decoder: { readers: QUAGGA_READERS },
     locate: true,
     frequency: 10
   }, err => {
-    if (err) {
-      console.warn(err);
-      toast('err', 'Camera blocked', 'Allow camera access in your browser');
-      stopCamera();
-      return;
-    }
-    Quagga.onDetected(onCameraDetected);
+    if (err) { cameraFailed(err); return; }
+    Quagga.onDetected(onQuaggaDetected);
     Quagga.start();
-    S.scanning = true;
-    $('placeholder').hidden = true;
-    $('scan-line').hidden = false;
-    updateScanButton();
+    live.engine = 'quagga';
+    let track = null;
+    try { track = Quagga.CameraAccess.getActiveTrack(); } catch { /* older Quagga */ }
+    cameraStarted(track);
   });
 }
 
+function cameraStarted(track) {
+  live.track = track;
+  live.torch = false;
+  S.scanning = true;
+  $('scanner-wrap').hidden = false;
+  let caps = {};
+  try { caps = (track && track.getCapabilities && track.getCapabilities()) || {}; } catch { /* unsupported */ }
+  $('btn-torch').hidden = !caps.torch;
+  $('btn-torch').classList.remove('on');
+  updateScanButton();
+}
+
+function cameraFailed(err) {
+  console.warn(err);
+  toast('err', 'Camera blocked', 'Allow camera access, or use "Take photo"');
+  stopCamera();
+}
+
 function stopCamera() {
-  if (Quagga) {
-    try { Quagga.offDetected(onCameraDetected); Quagga.stop(); } catch { /* not started */ }
+  clearInterval(live.timer);
+  live.timer = null;
+  if (live.engine === 'quagga' && Quagga) {
+    try { Quagga.offDetected(onQuaggaDetected); Quagga.stop(); } catch { /* not started */ }
   }
+  if (live.stream) live.stream.getTracks().forEach(t => t.stop());
+  Object.assign(live, { engine: null, stream: null, track: null, torch: false });
   $('scanner-viewport').innerHTML = '';
+  $('scanner-wrap').hidden = true;
   S.scanning = false;
-  $('placeholder').hidden = false;
-  $('scan-line').hidden = true;
   updateScanButton();
 }
 
 function updateScanButton() {
   $('btn-scan').classList.toggle('active', S.scanning);
-  $('btn-scan-text').textContent = S.scanning ? 'Stop camera' : 'Start camera';
+  $('btn-scan-text').textContent = S.scanning ? 'Stop live scan' : 'Live scan';
 }
 
 $('btn-scan').addEventListener('click', () => (S.scanning ? stopCamera() : startCamera()));
+
+$('btn-torch').addEventListener('click', async () => {
+  if (!live.track) return;
+  try {
+    await live.track.applyConstraints({ advanced: [{ torch: !live.torch }] });
+    live.torch = !live.torch;
+    $('btn-torch').classList.toggle('on', live.torch);
+  } catch { $('btn-torch').hidden = true; }
+});
+
+// ── Photo / upload ──────────────────────────
+// "Take photo" opens the phone's own camera app (autofocus, flash, full
+// resolution), which reads far better than a live browser stream.
+async function loadImage(file) {
+  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { return createImageBitmap(file); }
+}
+
+function quaggaDecode(image, maxSize, rotate) {
+  const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+  const w = Math.round(image.width * scale), h = Math.round(image.height * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = rotate ? h : w;
+  canvas.height = rotate ? w : h;
+  const ctx = canvas.getContext('2d');
+  if (rotate) { ctx.translate(h, 0); ctx.rotate(Math.PI / 2); }
+  ctx.drawImage(image, 0, 0, w, h);
+  return new Promise(resolve => {
+    try {
+      Quagga.decodeSingle({
+        src: canvas.toDataURL('image/jpeg', 0.92),
+        numOfWorkers: 0,
+        locate: true,
+        inputStream: { size: Math.max(canvas.width, canvas.height) },
+        decoder: { readers: QUAGGA_READERS }
+      }, r => {
+        const cr = r && r.codeResult;
+        resolve(cr && acceptableCode(cr.code, cr.format) ? cr.code : null);
+      });
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function decodeImageFile(file) {
+  let image;
+  try { image = await loadImage(file); }
+  catch { return { error: 'Could not open this image' }; }
+
+  const detector = await getNativeDetector();
+  if (detector) {
+    try {
+      const hit = (await detector.detect(image)).find(b => acceptableCode(b.rawValue, b.format));
+      if (hit) return { code: hit.rawValue };
+    } catch { /* fall through to Quagga */ }
+  }
+  if (Quagga) {
+    for (const size of [1600, 1000, 640]) {
+      for (const rotate of [false, true]) {
+        const code = await quaggaDecode(image, size, rotate);
+        if (code) return { code };
+      }
+    }
+  }
+  return { code: null };
+}
+
+async function handleImageInput(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (S.scanning) stopCamera();
+  toast('loading', 'Reading barcode…', 'From your photo');
+  const { code, error } = await decodeImageFile(file);
+  if (code) {
+    hideToast();
+    enqueueBarcode(code, 'photo');
+  } else {
+    toast('err', error || 'No barcode found', error ? '' : 'Fill the photo with the barcode, or type the number');
+  }
+}
+
+$('btn-photo').addEventListener('click', () => $('photo-input').click());
+$('btn-upload').addEventListener('click', () => $('upload-input').click());
+$('photo-input').addEventListener('change', e => handleImageInput(e.target));
+$('upload-input').addEventListener('change', e => handleImageInput(e.target));
 
 // ════════════════════════════════════════════
 //  RENDERING

@@ -1,9 +1,13 @@
 const { defineConfig, devices } = require('@playwright/test');
 const path = require('path');
-const { makeVideo } = require('./tests/e2e/make-barcode-video');
+const { makeVideo, makePhoto, makeBlankPhoto } = require('./tests/e2e/make-barcode-video');
 
 const CAMERA_CODE = '5000112637922';
-const video = makeVideo(CAMERA_CODE, path.join(__dirname, 'tests', 'e2e', '.cache', 'barcode.y4m'));
+const CACHE = path.join(__dirname, 'tests', 'e2e', '.cache');
+const video = makeVideo(CAMERA_CODE, path.join(CACHE, 'barcode.y4m'));
+const PHOTO_CODE = '8710400003601';   // AH Verse Halfvolle Melk
+const photo = makePhoto(PHOTO_CODE, path.join(CACHE, 'photo', 'milk.jpg'));
+const blankPhoto = makeBlankPhoto(path.join(CACHE, 'blank.jpg'));
 const executablePath = process.env.CHROMIUM_PATH || undefined;
 
 module.exports = defineConfig({
@@ -26,7 +30,7 @@ module.exports = defineConfig({
     },
     {
       name: 'phone',
-      testMatch: /(app|camera)\.spec/,
+      testMatch: /(app|camera|photo)\.spec/,
       use: {
         ...devices['Pixel 7'],
         permissions: ['camera'],
@@ -49,4 +53,4 @@ module.exports = defineConfig({
   }
 });
 
-module.exports.CAMERA_CODE = CAMERA_CODE;
+Object.assign(module.exports, { CAMERA_CODE, PHOTO_CODE, photo, blankPhoto });

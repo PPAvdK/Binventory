@@ -3,7 +3,7 @@
 Scan a grocery product when it runs out, and it lands on your shopping list.
 
 - **Three ways to scan**
-  - **Phone camera:** tap *Start camera*.
+  - **Phone camera:** *Take photo of barcode* opens the phone's own camera app (autofocus, flash), and the barcode is read from the photo. *Upload image* picks one from the gallery. *Live scan* reads from the camera stream, with a flashlight button where supported. All three use the browser's built-in barcode detector when there is one (Chrome on Android) and fall back to Quagga2 otherwise.
   - **USB or Bluetooth barcode scanner:** just scan, nothing needs to be focused.
   - **By hand:** type a barcode or a product name in the box (it autocompletes known products).
 - **Name a product once.** An unknown barcode is looked up on Open Food Facts. You confirm or change the suggested name (or type one if it isn't found), and it is saved in the shared product database `data/products.json` **in this GitHub repo**. From then on every device knows it, and scanning only adds it to the list.
@@ -63,6 +63,7 @@ Tests:
   - renaming and deleting products
   - Todoist failures with retry, the offline sync queue
   - migrating names saved by the old version, HTML injection
-  - **real camera decoding** of a generated EAN-13 video fed to Chromium's fake camera
+  - **real camera decoding** of a generated EAN-13 video fed to Chromium's fake camera, and of a rotated, blurred, noisy "phone photo"
+  - the built-in-detector path (simulated), including releasing the camera when live scanning stops
 
 The camera decoder is [Quagga2](https://github.com/ericblade/quagga2) (MIT), vendored in `vendor/`.
