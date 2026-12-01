@@ -40,7 +40,7 @@ test('maps a rejected token to 401', async () => {
 test('lists projects', async () => {
   const r = await call('GET', 'projects');
   assert.strictEqual(r.status, 200);
-  assert.deepStrictEqual(r.body, [{ id: 'p1', name: 'Inbox' }, { id: 'p2', name: 'Shopping' }]);
+  assert.deepStrictEqual(r.body, [{ id: 'p1', name: 'Inbox' }, { id: 'p3', name: 'Thuis' }, { id: 'p2', name: 'Binventory' }]);
 });
 
 test('rejects unknown actions (not an open proxy)', async () => {

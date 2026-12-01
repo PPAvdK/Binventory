@@ -71,7 +71,7 @@ async function fakeGitHub({ repo = 'me/binventory', filePath = 'data/products.js
 }
 
 // ── Todoist ─────────────────────────────────
-async function fakeTodoist({ token = 'todoist-token-123', projects = [{ id: 'p1', name: 'Inbox' }, { id: 'p2', name: 'Shopping' }] } = {}) {
+async function fakeTodoist({ token = 'todoist-token-123', projects = [{ id: 'p1', name: 'Inbox' }, { id: 'p3', name: 'Thuis' }, { id: 'p2', name: 'Binventory' }] } = {}) {
   const state = { projects, tasks: [], nextId: 1 };
 
   const server = http.createServer(async (req, res) => {

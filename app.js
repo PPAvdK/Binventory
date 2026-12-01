@@ -676,7 +676,7 @@ function setProjects(projects) {
   S.projects = projects;
   store.set(LS.projects, projects);
   if (!projects.some(p => p.id === S.projectId)) {
-    const guess = projects.find(p => /shop|boodschap|grocer|list|lijst/i.test(p.name)) || projects[0];
+    const guess = projects.find(p => /binventory|inventory|shop|boodschap|grocer|list|lijst/i.test(p.name)) || projects[0];
     S.projectId = guess ? guess.id : null;
     store.set(LS.project, S.projectId);
   }

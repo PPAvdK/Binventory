@@ -17,8 +17,8 @@ test('setup rejects a bad token and accepts a good one', async ({ page }) => {
   await page.fill('#input-token', 'todoist-token-123');
   await page.click('#btn-connect');
   await expect(page.locator('#screen-main')).toBeVisible();
-  // The project named "Shopping" is picked automatically.
-  await expect(page.locator('#project-label')).toHaveText('List: Shopping');
+  // The project named "Binventory" is picked automatically, not the first one.
+  await expect(page.locator('#project-label')).toHaveText('List: Binventory');
 
   // Stays logged in after a reload.
   await page.reload();
@@ -196,7 +196,7 @@ test('shopping list tab shows the Todoist list', async ({ page }) => {
   await expect.poll(taskContents).toEqual(['Bananas', 'Bread']);
   await page.click('.tab[data-tab="list"]');
   await expect(page.locator('#shopping-list .item')).toHaveCount(2);
-  await expect(page.locator('#list-title')).toHaveText('Shopping');
+  await expect(page.locator('#list-title')).toHaveText('Binventory');
 });
 
 test('product names are shown as text, never as HTML', async ({ page }) => {

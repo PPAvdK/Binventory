@@ -38,7 +38,7 @@ Commits made by the app include `[skip netlify]`, so adding a product doesn't tr
    | `GITHUB_FILE` | *(optional)* defaults to `data/products.json` |
    | `WRITE_KEY` | *(optional)* a password. If set, only devices that enter it under Settings can add or rename products |
 
-3. Redeploy. Open the site, paste your **Todoist API token** (Todoist → Settings → Integrations → Developer), and choose your shopping project under ⚙️ Settings. A project with "shop", "grocer" or "boodschap" in its name is picked automatically.
+3. Redeploy. Open the site, paste your **Todoist API token** (Todoist → Settings → Integrations → Developer), and choose your shopping project under ⚙️ Settings. A project with "Binventory", "shop", "grocer" or "boodschap" in its name is picked automatically.
 4. On your phone: open the site, then *Add to Home screen*. It runs like an app. The camera needs HTTPS, which Netlify provides.
 
 Without `GITHUB_TOKEN`, the app still works, but new names are only remembered on the device where you entered them. The Products tab warns about this.
