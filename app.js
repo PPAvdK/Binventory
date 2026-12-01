@@ -639,7 +639,7 @@ function renderDbStatus() {
     loading: 'Loading database…',
     github: `Shared database on GitHub: ${n} products${pending}`,
     file: `Shared database (local file): ${n} products${pending}`,
-    local: `Database not configured on the server: names are saved on this device only (${n} products)`,
+    local: `Shared database not connected yet: set GITHUB_TOKEN and GITHUB_REPO in Netlify and redeploy. Until then names stay on this device (${n} products${pending}) and are uploaded automatically once it is connected.`,
     offline: `Offline: ${n} products cached${pending}`
   }[S.dbStatus];
   $('db-status').textContent = text;
