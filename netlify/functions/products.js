@@ -19,6 +19,7 @@ const headers = {
 const reply = (statusCode, body) => ({ statusCode, headers, body: JSON.stringify(body) });
 
 const BARCODE_RE = /^[0-9]{6,14}$/;
+const SOURCES = ['manual', 'openfoodfacts', 'openproductsfacts', 'openbeautyfacts', 'openpetfoodfacts'];
 
 function clean(value, max) {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
@@ -75,7 +76,7 @@ exports.handler = async (event) => {
       barcode,
       name,
       brand: clean(body.brand, 60) || undefined,
-      source: ['manual', 'openfoodfacts'].includes(body.source) ? body.source : 'manual',
+      source: SOURCES.includes(body.source) ? body.source : 'manual',
       updatedAt: new Date().toISOString()
     };
     await store.update(db => upsert(db, product), `Save product ${barcode}: ${name}`);

@@ -67,6 +67,17 @@ test('POST saves, normalizes and updates products', async () => {
   });
 });
 
+test('POST keeps known lookup sources and rejects others', async () => {
+  await withGitHub({ products: [] }, {}, async () => {
+    for (const source of ['openfoodfacts', 'openproductsfacts', 'openbeautyfacts', 'openpetfoodfacts']) {
+      const r = await call('POST', { body: { barcode: '12345678', name: 'X', source } });
+      assert.strictEqual(r.body.product.source, source);
+    }
+    const r = await call('POST', { body: { barcode: '12345678', name: 'X', source: 'somewhere' } });
+    assert.strictEqual(r.body.product.source, 'manual');
+  });
+});
+
 test('DELETE removes a product', async () => {
   await withGitHub({ products: [{ barcode: '12345678', name: 'X' }] }, {}, async gh => {
     assert.strictEqual((await call('DELETE', { query: { barcode: '12345678' } })).status, 200);

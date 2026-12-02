@@ -94,6 +94,48 @@ test('save a name without adding it to the list', async ({ page }) => {
   expect(await taskContents()).toEqual([]);
 });
 
+test('non-food products are found in the sister databases', async ({ page }) => {
+  const SHAMPOO = '8710447348773';
+  const asked = await mockOpenFoodFacts(page, {}, {
+    'world.openbeautyfacts.org': { [SHAMPOO]: { product_name: 'Shampoo Anti-Roos', brands: 'Andrélon' } },
+    'world.openproductsfacts.org': {}
+  });
+  await connect(page);
+  await typeEntry(page, SHAMPOO);
+  await expect(page.locator('#name-tag')).toHaveText('Found on Open Beauty Facts');
+  await expect(page.locator('#name-input')).toHaveValue('Shampoo Anti-Roos (Andrélon)');
+  await page.click('#name-save');
+  await expect.poll(() => dbProduct(SHAMPOO)).toMatchObject({ name: 'Shampoo Anti-Roos (Andrélon)', source: 'openbeautyfacts' });
+  // Open Food Facts is always asked first.
+  expect(asked[0]).toBe('world.openfoodfacts.org');
+  expect(new Set(asked)).toEqual(new Set(['world.openfoodfacts.org', 'world.openproductsfacts.org', 'world.openbeautyfacts.org', 'world.openpetfoodfacts.org']));
+
+  await page.click('.tab[data-tab="products"]');
+  await expect(page.locator('#products')).toContainText('Open Beauty Facts');
+});
+
+test('Open Food Facts wins over the sister databases, which are then not asked', async ({ page }) => {
+  const asked = await mockOpenFoodFacts(page, { [TOMATO]: { product_name: 'Peeled tomatoes' } }, {
+    'world.openproductsfacts.org': { [TOMATO]: { product_name: 'Wrong one' } }
+  });
+  await connect(page);
+  await typeEntry(page, TOMATO);
+  await expect(page.locator('#name-input')).toHaveValue('Peeled tomatoes');
+  await expect(page.locator('#name-tag')).toHaveText('Found on Open Food Facts');
+  expect(asked).toEqual(['world.openfoodfacts.org']);
+});
+
+test('the first sister database in order wins when several know the product', async ({ page }) => {
+  await mockOpenFoodFacts(page, {}, {
+    'world.openproductsfacts.org': { [UNKNOWN]: { product_name: 'Batteries AA' } },
+    'world.openpetfoodfacts.org': { [UNKNOWN]: { product_name: 'Cat food' } }
+  });
+  await connect(page);
+  await typeEntry(page, UNKNOWN);
+  await expect(page.locator('#name-tag')).toHaveText('Found on Open Products Facts');
+  await expect(page.locator('#name-input')).toHaveValue('Batteries AA');
+});
+
 test('Open Food Facts unreachable still lets you name the product', async ({ page }) => {
   await mockOpenFoodFacts(page, 'offline');
   await connect(page);

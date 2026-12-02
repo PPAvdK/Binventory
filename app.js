@@ -5,7 +5,14 @@
 
 const API_PRODUCTS = '/api/products';
 const API_TODOIST = '/api/todoist';
-const OFF_URL = 'https://world.openfoodfacts.org/api/v2/product/';
+// Open Food Facts first, then its sister databases for things that aren't food.
+const PRODUCT_SOURCES = [
+  { id: 'openfoodfacts', label: 'Open Food Facts', host: 'world.openfoodfacts.org' },
+  { id: 'openproductsfacts', label: 'Open Products Facts', host: 'world.openproductsfacts.org' },
+  { id: 'openbeautyfacts', label: 'Open Beauty Facts', host: 'world.openbeautyfacts.org' },
+  { id: 'openpetfoodfacts', label: 'Open Pet Food Facts', host: 'world.openpetfoodfacts.org' }
+];
+const sourceLabel = id => (PRODUCT_SOURCES.find(s => s.id === id) || {}).label;
 
 const LS = {
   token: 'bs_token',
@@ -217,22 +224,32 @@ function findProductByName(name) {
 }
 
 // ════════════════════════════════════════════
-//  OPEN FOOD FACTS
+//  PRODUCT LOOKUP (Open Food Facts family)
 // ════════════════════════════════════════════
-async function lookupOpenFoodFacts(code) {
+async function lookupIn(source, code) {
   try {
     const fields = 'product_name,product_name_en,product_name_nl,generic_name,brands';
-    const r = await fetchJson(`${OFF_URL}${code}?fields=${fields}`, {}, 7000);
+    const r = await fetchJson(`https://${source.host}/api/v2/product/${code}?fields=${fields}`, {}, 7000);
     const p = r.data && r.data.status === 1 && r.data.product;
     if (!p) return null;
     const name = (p.product_name || p.product_name_en || p.product_name_nl || p.generic_name || '').trim();
     if (!name) return null;
     const brand = (p.brands || '').split(',')[0].trim();
     const full = brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${name} (${brand})` : name;
-    return { name: full, brand: brand || undefined };
+    return { name: full, brand: brand || undefined, source: source.id };
   } catch {
     return null;
   }
+}
+
+// Most groceries are in Open Food Facts, so ask it first; only when it has
+// nothing, ask the sister databases at once and take the first in order.
+async function lookupProduct(code) {
+  const [first, ...rest] = PRODUCT_SOURCES;
+  const hit = await lookupIn(first, code);
+  if (hit) return hit;
+  const others = await Promise.all(rest.map(s => lookupIn(s, code)));
+  return others.find(Boolean) || null;
 }
 
 // ════════════════════════════════════════════
@@ -324,11 +341,11 @@ async function processBarcode(code, via) {
   }
 
   toast('loading', 'New product', `Looking up ${code}…`);
-  const off = await lookupOpenFoodFacts(code);
+  const off = await lookupProduct(code);
   hideToast();
 
   if (off && !S.confirmNew) {
-    saveProduct({ barcode: code, name: off.name, brand: off.brand, source: 'openfoodfacts' });
+    saveProduct({ barcode: code, name: off.name, brand: off.brand, source: off.source });
     await addToList(off.name, code);
     return;
   }
@@ -356,7 +373,7 @@ function openNameModal(ctx) {
   const isNew = ctx.mode === 'new';
   const tag = $('name-tag');
   if (isNew && ctx.suggestion) {
-    tag.className = 'tag found'; tag.textContent = 'Found on Open Food Facts';
+    tag.className = 'tag found'; tag.textContent = `Found on ${sourceLabel(ctx.suggestion.source)}`;
     $('name-title').textContent = 'Name this product';
     $('name-desc').innerHTML = `Barcode <span class="code">${esc(ctx.code)}</span> is new. Keep the suggested name or change it. You only do this once.`;
   } else if (isNew) {
@@ -399,7 +416,7 @@ $('name-form').addEventListener('submit', e => {
     barcode: ctx.code,
     name,
     brand: ctx.suggestion ? ctx.suggestion.brand : (S.products[ctx.code] || {}).brand,
-    source: suggested ? 'openfoodfacts' : 'manual'
+    source: suggested ? ctx.suggestion.source : 'manual'
   });
   if (!addAlso) toast('ok', name, ctx.mode === 'new' ? 'Saved to products' : 'Renamed');
   closeNameModal({ name, addToList: addAlso });
@@ -775,7 +792,7 @@ function renderProducts() {
   el.innerHTML = items.map(p => `<div class="item ok">
       <div class="item-body">
         <div class="item-name">${esc(p.name)}</div>
-        <div class="item-meta">${esc(p.barcode)}${p.source === 'openfoodfacts' ? ' · Open Food Facts' : ''}</div>
+        <div class="item-meta">${esc(p.barcode)}${sourceLabel(p.source) ? ` · ${esc(sourceLabel(p.source))}` : ''}</div>
       </div>
       <div class="item-actions">
         <button class="btn small" data-add="${esc(p.barcode)}" title="Add to list">+</button>

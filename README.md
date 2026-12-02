@@ -6,7 +6,7 @@ Scan a grocery product when it runs out, and it lands on your shopping list.
   - **Phone camera:** *Take photo of barcode* opens the phone's own camera app (autofocus, flash), and the barcode is read from the photo. *Upload image* picks one from the gallery. *Live scan* reads from the camera stream, with a flashlight button where supported. All three use the browser's built-in barcode detector when there is one (Chrome on Android) and fall back to Quagga2 otherwise.
   - **USB or Bluetooth barcode scanner:** just scan, nothing needs to be focused.
   - **By hand:** type a barcode or a product name in the box (it autocompletes known products).
-- **Name a product once.** An unknown barcode is looked up on Open Food Facts. You confirm or change the suggested name (or type one if it isn't found), and it is saved in the shared product database `data/products.json` **in this GitHub repo**. From then on every device knows it, and scanning only adds it to the list.
+- **Name a product once.** An unknown barcode is looked up on Open Food Facts, and if it isn't there, in its sister databases for things that aren't food: Open Products Facts (household), Open Beauty Facts (cosmetics) and Open Pet Food Facts. You confirm or change the suggested name (or type one if it isn't found), and it is saved in the shared product database `data/products.json` **in this GitHub repo**. From then on every device knows it, and scanning only adds it to the list.
 - **Shopping list in Todoist.** Items go to a Todoist project of your choice. Scanning something that's already on the list bumps it to `Tomato tins ×2` instead of adding a duplicate.
 - **Products tab:** search, rename, delete, or add any known product to the list.
 - If the connection drops, names are queued on the device and synced later. Failed list adds can be retried.
@@ -15,7 +15,7 @@ Scan a grocery product when it runs out, and it lands on your shopping list.
 
 ```
 browser (index.html + app.js)
-  ├─ Open Food Facts (name suggestions, looked up from the browser)
+  ├─ Open Food Facts + Open Products/Beauty/Pet Food Facts (name suggestions, from the browser)
   ├─ /api/products  → netlify/functions/products.js → GitHub API → data/products.json
   └─ /api/todoist   → netlify/functions/todoist.js  → Todoist API
 ```
