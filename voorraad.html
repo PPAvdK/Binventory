@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B1120">
+<title>BinScan — Voorraad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --bg: #0B1120; --surface: #131B2F; --surface2: #1E293B; --border: #2A364F;
+  --accent: #10B981; --accent-light: #34D399; --accent-dim: rgba(16,185,129,.15);
+  --amber: #F59E0B; --amber-dim: rgba(245,158,11,.15);
+  --red: #F43F5E; --red-dim: rgba(244,63,94,.12);
+  --text: #F8FAFC; --muted: #94A3B8;
+}
+body { background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif; min-height: 100vh; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 80px; }
+a { color: var(--accent-light); text-decoration: none; }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.brand { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.brand span { color: var(--accent-light); }
+.top-links { display: flex; gap: 8px; }
+.pill-link { font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+.muted { color: var(--muted); font-size: 13px; }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+.stat-val { font-size: 24px; font-weight: 800; }
+.stat-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+.stat.warn .stat-val { color: var(--amber); }
+
+input, select { font: inherit; color: var(--text); background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; outline: none; }
+input:focus { border-color: var(--accent); }
+label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
+.grid { display: grid; grid-template-columns: 2fr 3fr 1fr 1fr; gap: 8px; align-items: end; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr 1fr; } }
+.btn { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; background: var(--accent); color: #04130D; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+.toolbar input { flex: 1; }
+.toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.toggle input { width: auto; }
+
+.item { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+.item:first-child { border-top: 0; }
+.item-name { font-weight: 700; font-size: 15px; cursor: pointer; word-break: break-word; }
+.item-name:hover { color: var(--accent-light); }
+.item-meta { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.badge.low { background: var(--amber-dim); color: var(--amber); }
+.badge.list { background: var(--accent-dim); color: var(--accent-light); }
+.badge.unknown { background: var(--red-dim); color: var(--red); }
+
+.qty { display: flex; align-items: center; gap: 6px; }
+.qty button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 18px; font-weight: 700; cursor: pointer; }
+.qty button:active { transform: scale(.95); }
+.qty-val { min-width: 30px; text-align: center; font-size: 18px; font-weight: 800; }
+.item.low .qty-val { color: var(--amber); }
+.min { width: 64px; text-align: center; }
+.min-wrap { text-align: center; }
+.min-wrap label { margin-bottom: 2px; font-size: 10px; }
+.del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px; }
+.del:hover { color: var(--red); }
+
+.hist { font-size: 13px; padding: 6px 0; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 10px; }
+.hist:first-child { border-top: 0; }
+.hist .d { font-weight: 800; }
+.hist .d.pos { color: var(--accent-light); }
+.hist .d.neg { color: var(--amber); }
+
+.empty { text-align: center; color: var(--muted); padding: 24px 0; }
+.error { color: var(--red); font-size: 13px; margin-top: 8px; display: none; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(120px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 14px; transition: transform .25s; max-width: 90vw; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">Bin<span>Voorraad</span></div>
+    <div class="top-links">
+      <a class="pill-link" href="/">📸 Scanner</a>
+      <a class="pill-link" href="/codes.html">🏷️ Codes</a>
+      <button class="pill-link" id="btn-logout" title="Sleutel vergeten">🔑</button>
+    </div>
+  </div>
+
+  <!-- Sleutel invoeren -->
+  <div class="card" id="setup">
+    <h2>Verbinden met je voorraad</h2>
+    <p class="muted" style="margin-bottom:12px">Vul de <b>voorraadsleutel</b> in. Dit is de waarde van <code>INVENTORY_KEY</code> die je in Netlify hebt ingesteld.</p>
+    <div style="display:flex;gap:8px">
+      <input type="password" id="key-input" placeholder="Voorraadsleutel" autocomplete="current-password">
+      <button class="btn" id="key-save">Verbinden</button>
+    </div>
+    <div class="error" id="key-error"></div>
+  </div>
+
+  <div id="main" class="hidden">
+    <div class="stats">
+      <div class="stat"><div class="stat-val" id="s-total">0</div><div class="stat-lbl">Producten</div></div>
+      <div class="stat warn"><div class="stat-val" id="s-low">0</div><div class="stat-lbl">Bijna op</div></div>
+      <div class="stat"><div class="stat-val" id="s-list">0</div><div class="stat-lbl">Op boodschappenlijst</div></div>
+    </div>
+    <p class="muted hidden" id="todoist-off" style="margin:-6px 0 14px">⚠️ Todoist is niet gekoppeld (stel <code>TODOIST_TOKEN</code> en <code>TODOIST_PROJECT_ID</code> in bij Netlify). Lage voorraad wordt nu alleen hier getoond.</p>
+
+    <div class="card">
+      <h2>Product toevoegen</h2>
+      <div class="grid">
+        <div><label>Barcode</label><input id="add-code" inputmode="numeric" placeholder="8710…"></div>
+        <div><label>Naam (leeg = opzoeken)</label><input id="add-name" placeholder="bijv. Halfvolle melk"></div>
+        <div><label>Aantal</label><input id="add-qty" type="number" min="0" value="1"></div>
+        <div><label>Minimum</label><input id="add-min" type="number" min="0" value="1"></div>
+      </div>
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <span class="muted">Komt de voorraad <b>onder</b> het minimum, dan gaat het product op je lijst. Minimum 0 = nooit.</span>
+        <button class="btn" id="add-btn">Toevoegen</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input id="search" placeholder="Zoeken…">
+        <label class="toggle"><input type="checkbox" id="only-low"> Alleen bijna op</label>
+      </div>
+      <div id="list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Laatste wijzigingen</h2>
+      <div id="history"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '/api/inventory';
+const KEY = 'bs_inv_key';
+const $ = (id) => document.getElementById(id);
+let state = { items: [], history: [], todoist: true };
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function toast(msg) {
+  $('toast').textContent = msg;
+  $('toast').classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $('toast').classList.remove('show'), 2600);
+}
+
+async function api(method, body) {
+  const r = await fetch(API, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'x-inventory-key': localStorage.getItem(KEY) || '' },
+    body: body ? JSON.stringify({ ...body, source: 'web' }) : undefined,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = new Error(data.error || `Fout ${r.status}`);
+    err.status = r.status;
+    throw err;
+  }
+  return data;
+}
+
+const TODOIST_MSG = {
+  added: '🛒 op je boodschappenlijst gezet',
+  closed: '✅ van je lijst afgevinkt',
+  error: '⚠️ Todoist niet bereikbaar',
+};
+
+async function change(body) {
+  try {
+    const r = await api('POST', body);
+    const extra = TODOIST_MSG[r.todoist] ? ` — ${TODOIST_MSG[r.todoist]}` : '';
+    if (r.deleted) toast(`${r.item.name} verwijderd`);
+    else toast(`${r.item.name}: ${r.item.qty}${extra}`);
+    await load();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function load() {
+  try {
+    state = await api('GET');
+    $('setup').classList.add('hidden');
+    $('main').classList.remove('hidden');
+    render();
+  } catch (e) {
+    $('main').classList.add('hidden');
+    $('setup').classList.remove('hidden');
+    if (localStorage.getItem(KEY)) {
+      $('key-error').textContent = e.status === 401 ? 'Sleutel klopt niet.' : e.message;
+      $('key-error').style.display = 'block';
+    }
+  }
+}
+
+function render() {
+  const items = state.items;
+  $('s-total').textContent = items.length;
+  $('s-low').textContent = items.filter((i) => i.low).length;
+  $('s-list').textContent = items.filter((i) => i.taskId).length;
+  $('todoist-off').classList.toggle('hidden', state.todoist);
+
+  const q = $('search').value.trim().toLowerCase();
+  const onlyLow = $('only-low').checked;
+  const shown = items.filter((i) =>
+    (!onlyLow || i.low) && (!q || i.name.toLowerCase().includes(q) || i.barcode.includes(q)));
+
+  $('list').innerHTML = shown.length ? shown.map((i) => `
+    <div class="item ${i.low ? 'low' : ''}" data-code="${esc(i.barcode)}">
+      <div>
+        <div class="item-name" data-act="rename" title="Klik om de naam te wijzigen">${esc(i.name)}</div>
+        <div class="item-meta">
+          <span>${esc(i.barcode)}</span>
+          ${i.unknown ? '<span class="badge unknown">naam onbekend</span>' : ''}
+          ${i.low ? '<span class="badge low">bijna op</span>' : ''}
+          ${i.taskId ? '<span class="badge list">op lijst</span>' : ''}
+          <button class="del" data-act="delete" title="Verwijderen">🗑</button>
+        </div>
+      </div>
+      <div class="min-wrap"><label>min</label><input class="min" type="number" min="0" value="${i.min}" data-act="min"></div>
+      <div class="qty">
+        <button data-act="out" aria-label="Eén minder">−</button>
+        <div class="qty-val">${i.qty}</div>
+        <button data-act="in" aria-label="Eén meer">+</button>
+      </div>
+    </div>`).join('')
+    : `<div class="empty">${items.length ? 'Niets gevonden.' : 'Nog geen producten. Scan iets of voeg het hierboven toe.'}</div>`;
+
+  const actionLabel = { in: 'bijgevuld', out: 'gebruikt', set: 'geteld', update: 'aangepast', delete: 'verwijderd' };
+  $('history').innerHTML = state.history.length ? state.history.slice(0, 25).map((h) => {
+    const t = new Date(h.ts);
+    const when = t.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) + ' ' + t.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+    const d = h.delta > 0 ? `<span class="d pos">+${h.delta}</span>` : h.delta < 0 ? `<span class="d neg">${h.delta}</span>` : '';
+    const src = h.source === 'pi' ? ' · 📟' : '';
+    return `<div class="hist"><span>${d} ${esc(h.name)} <span class="muted">${actionLabel[h.action] || h.action}${h.todoist === 'added' ? ' · 🛒' : ''}</span></span><span class="muted">${when}${src}</span></div>`;
+  }).join('') : '<div class="empty">Nog geen wijzigingen.</div>';
+}
+
+$('list').addEventListener('click', (e) => {
+  const act = e.target.dataset.act;
+  if (!act || act === 'min') return;
+  const code = e.target.closest('.item').dataset.code;
+  const item = state.items.find((i) => i.barcode === code);
+  if (act === 'in' || act === 'out') change({ barcode: code, action: act });
+  if (act === 'rename') {
+    const name = prompt('Nieuwe naam:', item.name);
+    if (name && name.trim()) change({ barcode: code, action: 'update', name: name.trim() });
+  }
+  if (act === 'delete' && confirm(`"${item.name}" verwijderen uit je voorraad?`)) change({ barcode: code, action: 'delete' });
+});
+
+$('list').addEventListener('change', (e) => {
+  if (e.target.dataset.act !== 'min') return;
+  const code = e.target.closest('.item').dataset.code;
+  change({ barcode: code, action: 'update', min: e.target.value });
+});
+
+$('add-btn').addEventListener('click', async () => {
+  const barcode = $('add-code').value.trim();
+  if (!barcode) return toast('Vul een barcode in');
+  $('add-btn').disabled = true;
+  const body = { barcode, action: 'set', qty: $('add-qty').value || 0, min: $('add-min').value || 0 };
+  if ($('add-name').value.trim()) body.name = $('add-name').value.trim();
+  await change(body);
+  $('add-code').value = ''; $('add-name').value = '';
+  $('add-btn').disabled = false;
+});
+
+$('search').addEventListener('input', render);
+$('only-low').addEventListener('change', render);
+
+$('key-save').addEventListener('click', () => {
+  localStorage.setItem(KEY, $('key-input').value.trim());
+  $('key-error').style.display = 'none';
+  load();
+});
+$('key-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('key-save').click(); });
+$('btn-logout').addEventListener('click', () => {
+  if (!confirm('Sleutel van dit apparaat verwijderen?')) return;
+  localStorage.removeItem(KEY);
+  location.reload();
+});
+
+if (localStorage.getItem(KEY)) load();
+setInterval(() => {
+  const typing = ['INPUT', 'SELECT'].includes(document.activeElement?.tagName);
+  if (!document.hidden && !typing && localStorage.getItem(KEY)) load();
+}, 30000);
+</script>
+</body>
+</html>

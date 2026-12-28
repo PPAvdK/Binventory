@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BinScan — Bedieningscodes</title>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 24px; color: #111; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  p { color: #555; font-size: 14px; max-width: 640px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 20px; }
+  .code { border: 2px dashed #bbb; border-radius: 12px; padding: 14px; text-align: center; break-inside: avoid; }
+  .code h2 { font-size: 18px; margin: 0 0 2px; }
+  .code small { color: #555; display: block; margin-bottom: 6px; }
+  svg { max-width: 100%; }
+  .noprint { margin-top: 16px; }
+  @media print { .noprint { display: none; } body { margin: 10mm; } }
+</style>
+</head>
+<body>
+<h1>BinScan bedieningscodes</h1>
+<p>Print deze pagina en plak de codes bij je scanner. Scan een code om de Raspberry Pi in een andere stand te zetten.
+De Pi staat standaard op <b>GEBRUIKT</b>: alles wat je scant gaat er één af. Na een paar minuten zonder scans gaat hij vanzelf terug naar GEBRUIKT.</p>
+
+<div class="grid" id="grid"></div>
+<div class="noprint"><button onclick="print()">🖨️ Afdrukken</button> &nbsp; <a href="/voorraad.html">← terug naar voorraad</a></div>
+
+<script>
+const CODES = [
+  ['BINSCAN-UIT',   '➖ GEBRUIKT',    'Standaard. Elke scan = 1 minder op voorraad.'],
+  ['BINSCAN-IN',    '➕ BIJVULLEN',   'Boodschappen uitpakken. Elke scan = 1 meer.'],
+  ['BINSCAN-OP',    '🛒 OP',          'Volgende scan: voorraad op 0 en direct op de lijst.'],
+  ['BINSCAN-UNDO',  '↩️ ONGEDAAN',    'Maakt de laatste scan ongedaan.'],
+];
+const grid = document.getElementById('grid');
+for (const [value, title, help] of CODES) {
+  const div = document.createElement('div');
+  div.className = 'code';
+  div.innerHTML = `<h2>${title}</h2><small>${help}</small><svg></svg>`;
+  grid.appendChild(div);
+  JsBarcode(div.querySelector('svg'), value, { format: 'CODE128', height: 70, fontSize: 14, margin: 6 });
+}
+</script>
+</body>
+</html>

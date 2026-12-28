@@ -1,0 +1,8 @@
+{
+  "name": "binventory",
+  "private": true,
+  "description": "BinScan boodschappenscanner + voorraadbeheer",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}
