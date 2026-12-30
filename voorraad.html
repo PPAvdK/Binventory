@@ -31,7 +31,7 @@ a { color: var(--accent-light); text-decoration: none; }
 .card h2 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
 .muted { color: var(--muted); font-size: 13px; }
 
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
 .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
 .stat-val { font-size: 24px; font-weight: 800; }
 .stat-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
@@ -40,8 +40,8 @@ a { color: var(--accent-light); text-decoration: none; }
 input, select { font: inherit; color: var(--text); background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; outline: none; }
 input:focus { border-color: var(--accent); }
 label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
-.grid { display: grid; grid-template-columns: 2fr 3fr 1fr 1fr; gap: 8px; align-items: end; }
-@media (max-width: 560px) { .grid { grid-template-columns: 1fr 1fr; } }
+.grid { display: grid; grid-template-columns: 2fr 3fr 1fr 1fr 2fr; gap: 8px; align-items: end; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr 1fr; } .stats { grid-template-columns: 1fr 1fr; } }
 .btn { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; background: var(--accent); color: #04130D; }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
@@ -82,6 +82,18 @@ label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; 
 .error { color: var(--red); font-size: 13px; margin-top: 8px; display: none; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(120px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 14px; transition: transform .25s; max-width: 90vw; }
 .toast.show { transform: translateX(-50%) translateY(0); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { font: inherit; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; }
+.chip.soon { background: var(--amber-dim); color: var(--amber); border-color: transparent; }
+.chip.over { background: var(--red-dim); color: var(--red); border-color: transparent; }
+.chip.add { background: none; color: var(--muted); border-style: dashed; }
+.photo { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; margin-top: 8px; display: block; cursor: zoom-in; }
+.photo.big { width: 100%; height: auto; max-width: 420px; cursor: zoom-out; }
+dialog { margin: auto; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 16px; padding: 20px; width: min(340px, 92vw); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+dialog h2 { font-size: 16px; margin-bottom: 12px; }
+dialog .row { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+input[type=date] { color-scheme: dark; }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -112,17 +124,19 @@ label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; 
     <div class="stats">
       <div class="stat"><div class="stat-val" id="s-total">0</div><div class="stat-lbl">Producten</div></div>
       <div class="stat warn"><div class="stat-val" id="s-low">0</div><div class="stat-lbl">Bijna op</div></div>
+      <div class="stat warn"><div class="stat-val" id="s-date">0</div><div class="stat-lbl">Bijna over datum</div></div>
       <div class="stat"><div class="stat-val" id="s-list">0</div><div class="stat-lbl">Op boodschappenlijst</div></div>
     </div>
-    <p class="muted hidden" id="todoist-off" style="margin:-6px 0 14px">⚠️ Todoist is niet gekoppeld (stel <code>TODOIST_TOKEN</code> en <code>TODOIST_PROJECT_ID</code> in bij Netlify). Lage voorraad wordt nu alleen hier getoond.</p>
+    <p class="muted hidden" id="todoist-off" style="margin:-6px 0 14px">⚠️ Todoist is niet gekoppeld (stel <code>TODOIST_TOKEN</code> in bij Netlify). Lage voorraad wordt nu alleen hier getoond.</p>
 
     <div class="card">
       <h2>Product toevoegen</h2>
       <div class="grid">
-        <div><label>Barcode</label><input id="add-code" inputmode="numeric" placeholder="8710…"></div>
+        <div><label>Barcode</label><input id="add-code" placeholder="8710…"></div>
         <div><label>Naam (leeg = opzoeken)</label><input id="add-name" placeholder="bijv. Halfvolle melk"></div>
         <div><label>Aantal</label><input id="add-qty" type="number" min="0" value="1"></div>
-        <div><label>Minimum</label><input id="add-min" type="number" min="0" value="1"></div>
+        <div><label>Houdbaar tot</label><input id="add-expiry" type="date"></div>
+        <div><label>Minimum</label><input id="add-min" type="number" min="0" placeholder="1"></div>
       </div>
       <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px">
         <span class="muted">Komt de voorraad <b>onder</b> het minimum, dan gaat het product op je lijst. Minimum 0 = nooit.</span>
@@ -133,7 +147,12 @@ label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; 
     <div class="card">
       <div class="toolbar">
         <input id="search" placeholder="Zoeken…">
-        <label class="toggle"><input type="checkbox" id="only-low"> Alleen bijna op</label>
+        <select id="filter" style="width:auto" aria-label="Filter">
+          <option value="">Alles</option>
+          <option value="low">Bijna op</option>
+          <option value="date">Bijna over datum</option>
+          <option value="unknown">Naam onbekend</option>
+        </select>
       </div>
       <div id="list"></div>
     </div>
@@ -145,11 +164,24 @@ label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; 
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<dialog id="date-dialog">
+  <form method="dialog">
+    <h2 id="date-title"></h2>
+    <label for="date-input">Houdbaar tot</label>
+    <input type="date" id="date-input" required>
+    <div class="row">
+      <button class="btn ghost" value="" formnovalidate>Annuleren</button>
+      <button class="btn" value="ok">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+<input type="file" id="photo-input" accept="image/*" capture="environment" hidden>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 const API = '/api/inventory';
 const KEY = 'bs_inv_key';
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 const $ = (id) => document.getElementById(id);
 let state = { items: [], history: [], todoist: true };
 
@@ -164,9 +196,10 @@ function toast(msg) {
 
 async function api(method, body) {
   const r = await fetch(API, {
+    signal: AbortSignal.timeout(20000),
     method,
     headers: { 'Content-Type': 'application/json', 'x-inventory-key': localStorage.getItem(KEY) || '' },
-    body: body ? JSON.stringify({ ...body, source: 'web' }) : undefined,
+    body: body ? JSON.stringify({ ...body, id: newId(), source: 'web' }) : undefined,
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -190,10 +223,80 @@ async function change(body) {
     if (r.deleted) toast(`${r.item.name} verwijderd`);
     else toast(`${r.item.name}: ${r.item.qty}${extra}`);
     await load();
+    return true;
   } catch (e) {
     toast(e.message);
+    return false;
   }
 }
+
+// ── Datums ──
+const isSoon = (i) => i.daysLeft !== null && i.daysLeft <= state.warnDays;
+const shortDate = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function chips(i) {
+  const first = Date.parse(i.nextExpiry);
+  const dated = i.batches.reduce((n, b) => n + b.qty, 0);
+  const list = i.batches.map((b) => {
+    const left = i.daysLeft + Math.round((Date.parse(b.expiry) - first) / 86400000);
+    const cls = left < 0 ? 'over' : left <= state.warnDays ? 'soon' : '';
+    return `<button class="chip ${cls}" data-act="date-del" data-date="${b.expiry}" title="Datum weghalen">${b.qty > 1 ? `${b.qty}× ` : ''}${left < 0 ? 'over datum: ' : 't/m '}${shortDate(b.expiry)} ✕</button>`;
+  });
+  if (dated < i.qty) list.push('<button class="chip add" data-act="date-add">+ datum</button>');
+  if (i.unknown) list.push('<button class="chip add" data-act="photo">📷 foto</button>');
+  return list.length ? `<div class="chips">${list.join('')}</div>` : '';
+}
+
+function askDate(name) {
+  const d = $('date-dialog');
+  $('date-title').textContent = name;
+  $('date-input').value = '';
+  d.returnValue = '';
+  d.showModal();
+  return new Promise((done) => {
+    d.addEventListener('close', () => done(d.returnValue === 'ok' ? $('date-input').value : ''), { once: true });
+  });
+}
+
+// ── Foto's van onbekende producten ──
+const photos = new Map(); // barcode + tijdstip → object-URL
+const photoHeaders = () => ({ 'x-inventory-key': localStorage.getItem(KEY) || '' });
+
+async function showPhotos() {
+  for (const img of document.querySelectorAll('img[data-photo]')) {
+    const id = img.dataset.photo;
+    if (!photos.has(id)) {
+      const r = await fetch(`/api/photo?barcode=${id.split('@')[0]}`, { headers: photoHeaders() }).catch(() => null);
+      if (!r || !r.ok) continue;
+      photos.set(id, URL.createObjectURL(await r.blob()));
+    }
+    img.src = photos.get(id);
+    img.classList.remove('hidden');
+  }
+}
+
+async function shrink(file) {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, 640 / Math.max(image.width, image.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(image.width * scale);
+  c.height = Math.round(image.height * scale);
+  c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
+  return new Promise((done) => c.toBlob(done, 'image/jpeg', 0.5));
+}
+
+let photoFor = null;
+$('photo-input').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const r = await fetch(`/api/photo?barcode=${photoFor}`, { method: 'POST', headers: { ...photoHeaders(), 'Content-Type': 'image/jpeg' }, body: await shrink(file) });
+    if (!r.ok) throw new Error();
+    toast('Foto bewaard');
+    await load();
+  } catch { toast('Foto opslaan mislukt'); }
+});
 
 async function load() {
   try {
@@ -202,6 +305,8 @@ async function load() {
     $('main').classList.remove('hidden');
     render();
   } catch (e) {
+    // Even geen verbinding: laat staan wat er al stond.
+    if (e.status !== 401 && !$('main').classList.contains('hidden')) return toast('Geen verbinding, lijst kan verouderd zijn');
     $('main').classList.add('hidden');
     $('setup').classList.remove('hidden');
     if (localStorage.getItem(KEY)) {
@@ -219,9 +324,11 @@ function render() {
   $('todoist-off').classList.toggle('hidden', state.todoist);
 
   const q = $('search').value.trim().toLowerCase();
-  const onlyLow = $('only-low').checked;
+  $('s-date').textContent = items.filter(isSoon).length;
+  const keep = { low: (i) => i.low, date: isSoon, unknown: (i) => i.unknown }[$('filter').value] || (() => true);
   const shown = items.filter((i) =>
-    (!onlyLow || i.low) && (!q || i.name.toLowerCase().includes(q) || i.barcode.includes(q)));
+    keep(i) && (!q || i.name.toLowerCase().includes(q) || i.barcode.includes(q)));
+  if ($('filter').value === 'date') shown.sort((a, b) => a.daysLeft - b.daysLeft);
 
   $('list').innerHTML = shown.length ? shown.map((i) => `
     <div class="item ${i.low ? 'low' : ''}" data-code="${esc(i.barcode)}">
@@ -232,8 +339,10 @@ function render() {
           ${i.unknown ? '<span class="badge unknown">naam onbekend</span>' : ''}
           ${i.low ? '<span class="badge low">bijna op</span>' : ''}
           ${i.taskId ? '<span class="badge list">op lijst</span>' : ''}
-          <button class="del" data-act="delete" title="Verwijderen">🗑</button>
+          <button class="del" data-act="delete" title="Verwijderen" aria-label="Verwijderen">🗑</button>
         </div>
+        ${i.photo ? `<img class="photo hidden" data-act="zoom" data-photo="${esc(i.barcode)}@${Number(i.photo)}" alt="Foto van dit product">` : ''}
+        ${chips(i)}
       </div>
       <div class="min-wrap"><label>min</label><input class="min" type="number" min="0" value="${i.min}" data-act="min"></div>
       <div class="qty">
@@ -244,24 +353,35 @@ function render() {
     </div>`).join('')
     : `<div class="empty">${items.length ? 'Niets gevonden.' : 'Nog geen producten. Scan iets of voeg het hierboven toe.'}</div>`;
 
-  const actionLabel = { in: 'bijgevuld', out: 'gebruikt', set: 'geteld', update: 'aangepast', delete: 'verwijderd' };
+  showPhotos();
+
+  const actionLabel = { in: 'bijgevuld', out: 'gebruikt', set: 'geteld', update: 'aangepast', delete: 'verwijderd', undo: 'ongedaan gemaakt', addExpiry: 'datum toegevoegd', removeExpiry: 'datum weggehaald' };
   $('history').innerHTML = state.history.length ? state.history.slice(0, 25).map((h) => {
     const t = new Date(h.ts);
     const when = t.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) + ' ' + t.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
     const d = h.delta > 0 ? `<span class="d pos">+${h.delta}</span>` : h.delta < 0 ? `<span class="d neg">${h.delta}</span>` : '';
     const src = h.source === 'pi' ? ' · 📟' : '';
-    return `<div class="hist"><span>${d} ${esc(h.name)} <span class="muted">${actionLabel[h.action] || h.action}${h.todoist === 'added' ? ' · 🛒' : ''}</span></span><span class="muted">${when}${src}</span></div>`;
+    return `<div class="hist"><span>${d} ${esc(h.name)} <span class="muted">${actionLabel[h.action] || h.action}</span></span><span class="muted">${when}${src}</span></div>`;
   }).join('') : '<div class="empty">Nog geen wijzigingen.</div>';
 }
 
-$('list').addEventListener('click', (e) => {
+$('list').addEventListener('click', async (e) => {
   const act = e.target.dataset.act;
   if (!act || act === 'min') return;
   const code = e.target.closest('.item').dataset.code;
   const item = state.items.find((i) => i.barcode === code);
   if (act === 'in' || act === 'out') change({ barcode: code, action: act });
+  if (act === 'date-del') {
+    if (confirm(`Datum ${shortDate(e.target.dataset.date)} weghalen? Het aantal blijft gelijk.`)) change({ barcode: code, action: 'removeExpiry', expiry: e.target.dataset.date });
+  }
+  if (act === 'date-add') {
+    const expiry = await askDate(item.name);
+    if (expiry) change({ barcode: code, action: 'addExpiry', expiry });
+  }
+  if (act === 'photo') { photoFor = code; $('photo-input').click(); }
+  if (act === 'zoom') e.target.classList.toggle('big');
   if (act === 'rename') {
-    const name = prompt('Nieuwe naam:', item.name);
+    const name = prompt('Naam van dit product:', item.unknown ? '' : item.name);
     if (name && name.trim()) change({ barcode: code, action: 'update', name: name.trim() });
   }
   if (act === 'delete' && confirm(`"${item.name}" verwijderen uit je voorraad?`)) change({ barcode: code, action: 'delete' });
@@ -277,15 +397,16 @@ $('add-btn').addEventListener('click', async () => {
   const barcode = $('add-code').value.trim();
   if (!barcode) return toast('Vul een barcode in');
   $('add-btn').disabled = true;
-  const body = { barcode, action: 'set', qty: $('add-qty').value || 0, min: $('add-min').value || 0 };
-  if ($('add-name').value.trim()) body.name = $('add-name').value.trim();
-  await change(body);
-  $('add-code').value = ''; $('add-name').value = '';
+  const amount = Number($('add-qty').value) || 0;
+  const body = { barcode, action: amount ? 'in' : 'update', amount, name: $('add-name').value.trim() };
+  if ($('add-min').value !== '') body.min = $('add-min').value;
+  if (amount && $('add-expiry').value) body.expiry = $('add-expiry').value;
+  if (await change(body)) for (const id of ['add-code', 'add-name', 'add-expiry', 'add-min']) $(id).value = '';
   $('add-btn').disabled = false;
 });
 
 $('search').addEventListener('input', render);
-$('only-low').addEventListener('change', render);
+$('filter').addEventListener('change', render);
 
 $('key-save').addEventListener('click', () => {
   localStorage.setItem(KEY, $('key-input').value.trim());
@@ -302,7 +423,7 @@ $('btn-logout').addEventListener('click', () => {
 if (localStorage.getItem(KEY)) load();
 setInterval(() => {
   const typing = ['INPUT', 'SELECT'].includes(document.activeElement?.tagName);
-  if (!document.hidden && !typing && localStorage.getItem(KEY)) load();
+  if (!document.hidden && !typing && !$('date-dialog').open && localStorage.getItem(KEY)) load();
 }, 30000);
 </script>
 </body>

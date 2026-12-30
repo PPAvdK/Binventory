@@ -1,4 +1,11 @@
 node_modules/
+test-results/
+playwright-report/
+.netlify/
+tests/e2e/.cache/
 __pycache__/
 *.pyc
 .env
+.data/
+pi/queue.json
+pi/photos/

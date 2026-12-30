@@ -1,8 +1,25 @@
 {
   "name": "binventory",
+  "version": "3.0.0",
   "private": true,
-  "description": "BinScan boodschappenscanner + voorraadbeheer",
+  "description": "BinScan: scan groceries with a phone camera, a USB barcode scanner or by typing, and put them on your Todoist shopping list.",
+  "scripts": {
+    "dev": "node dev-server.js",
+    "test": "npm run test:unit && npm run test:pi && npm run test:e2e",
+    "test:unit": "node --test tests/unit/*.test.js tests/unit/*.test.mjs",
+    "test:e2e": "playwright test",
+    "test:pi": "python3 -m unittest discover -s pi -p \"test_*.py\""
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "barcode-detector": "^3.2.6",
+    "jsbarcode": "^3.12.3",
+    "qrcode": "^1.5.4"
+  },
   "dependencies": {
-    "@netlify/blobs": "^8.1.0"
+    "@netlify/blobs": "^11.1.15"
   }
 }
